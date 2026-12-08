@@ -31,6 +31,7 @@ class SessionStore {
             models: [],
             updatedAt: "",
           },
+          availableModelCatalogByRuntime: parsed.availableModelCatalogByRuntime || {},
         };
       }
     } catch {
@@ -311,8 +312,14 @@ class SessionStore {
     this.save();
   }
 
-  getAvailableModelCatalog() {
-    const raw = this.state.availableModelCatalog;
+  getAvailableModelCatalog(runtimeId = this.runtimeId) {
+    const normalizedRuntimeId = normalizeValue(runtimeId);
+    const byRuntime = this.state.availableModelCatalogByRuntime;
+    const scopedRaw = normalizedRuntimeId && byRuntime && typeof byRuntime === "object"
+      ? byRuntime[normalizedRuntimeId]
+      : null;
+    const raw = scopedRaw
+      || (!normalizedRuntimeId || normalizedRuntimeId === "codex" ? this.state.availableModelCatalog : null);
     if (!raw || typeof raw !== "object") {
       return null;
     }
@@ -324,17 +331,27 @@ class SessionStore {
     return { models, updatedAt };
   }
 
-  setAvailableModelCatalog(models) {
+  setAvailableModelCatalog(models, runtimeId = this.runtimeId) {
     const normalizedModels = normalizeModelCatalog(models);
     if (!normalizedModels.length) {
       return null;
     }
-    this.state.availableModelCatalog = {
+    const entry = {
       models: normalizedModels,
       updatedAt: new Date().toISOString(),
     };
+    const normalizedRuntimeId = normalizeValue(runtimeId);
+    if (normalizedRuntimeId) {
+      if (!this.state.availableModelCatalogByRuntime || typeof this.state.availableModelCatalogByRuntime !== "object") {
+        this.state.availableModelCatalogByRuntime = {};
+      }
+      this.state.availableModelCatalogByRuntime[normalizedRuntimeId] = entry;
+    }
+    if (!normalizedRuntimeId || normalizedRuntimeId === "codex") {
+      this.state.availableModelCatalog = entry;
+    }
     this.save();
-    return this.state.availableModelCatalog;
+    return entry;
   }
 
   buildBindingKey({ workspaceId, accountId, senderId }) {
@@ -351,6 +368,7 @@ function createEmptyState() {
       models: [],
       updatedAt: "",
     },
+    availableModelCatalogByRuntime: {},
   };
 }
 

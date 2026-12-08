@@ -7,6 +7,7 @@ const { DEFAULT_MIN_WEIXIN_CHUNK, MAX_MIN_WEIXIN_CHUNK } = require("../adapters/
 const { persistIncomingWeixinAttachments } = require("../adapters/channel/weixin/media-receive");
 const { createCodexRuntimeAdapter } = require("../adapters/runtime/codex");
 const { createClaudeCodeRuntimeAdapter } = require("../adapters/runtime/claudecode");
+const { createCodeBuddyRuntimeAdapter } = require("../adapters/runtime/codebuddy");
 const { findModelByQuery } = require("../adapters/runtime/codex/model-catalog");
 const { createTimelineIntegration } = require("../integrations/timeline");
 const {
@@ -54,6 +55,9 @@ const INBOUND_IMAGE_BATCH_IDLE_MS = 1_500;
 function createRuntimeAdapter(config) {
   if (config.runtime === "claudecode") {
     return createClaudeCodeRuntimeAdapter(config);
+  }
+  if (config.runtime === "codebuddy") {
+    return createCodeBuddyRuntimeAdapter(config);
   }
   return createCodexRuntimeAdapter(config);
 }
@@ -1080,9 +1084,23 @@ class CyberbossApp {
       `🤖 model: ${effectiveModel || "(default)"}`,
       `🤖 provider: ${storedModelProvider || "(default)"}`,
     ];
+    let statusContext = context;
+    if (
+      statusContext
+      && !(Number(statusContext.contextWindow) > 0)
+      && typeof this.runtimeAdapter.resolveContextWindow === "function"
+    ) {
+      const resolvedWindow = Number(this.runtimeAdapter.resolveContextWindow(effectiveModel || statusContext.model));
+      if (Number.isFinite(resolvedWindow) && resolvedWindow > 0) {
+        statusContext = {
+          ...statusContext,
+          contextWindow: resolvedWindow,
+        };
+      }
+    }
     lines.push(formatContextStatusLine({
       runtimeName,
-      context,
+      context: statusContext,
       claudeContextWindow: this.config.claudeContextWindow,
       claudeMaxOutputTokens: this.config.claudeMaxOutputTokens,
     }));
@@ -1410,6 +1428,9 @@ class CyberbossApp {
 
     const runtimeId = this.runtimeAdapter.describe().id || "runtime";
     let matched = findModelByQuery(catalog?.models || [], query);
+    if (!matched && typeof this.runtimeAdapter.resolveModelQuery === "function") {
+      matched = this.runtimeAdapter.resolveModelQuery(query);
+    }
     if (!matched && runtimeId !== "codex" && !catalog?.models?.length) {
       matched = { model: query };
     }

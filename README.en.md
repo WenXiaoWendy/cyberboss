@@ -148,6 +148,13 @@ CYBERBOSS_CLAUDE_PERMISSION_MODE=default
 CYBERBOSS_CLAUDE_DISABLE_VERBOSE=false
 CYBERBOSS_CLAUDE_EXTRA_ARGS=
 CLAUDE_CODE_MAX_OUTPUT_TOKENS=
+CYBERBOSS_CODEBUDDY_COMMAND=codebuddy
+CYBERBOSS_CODEBUDDY_MODEL=
+CYBERBOSS_CODEBUDDY_CONTEXT_WINDOW=
+CYBERBOSS_CODEBUDDY_PERMISSION_MODE=default
+CYBERBOSS_CODEBUDDY_SETTING_SOURCES=user,project,local
+CYBERBOSS_CODEBUDDY_ENABLE_BACKGROUND_TASKS=false
+CYBERBOSS_CODEBUDDY_CONFIG_DIR=
 CYBERBOSS_ACCOUNT_ID=
 CYBERBOSS_WEIXIN_MIN_CHUNK_CHARS=20
 CYBERBOSS_WEIXIN_BASE_URL=https://ilinkai.weixin.qq.com
@@ -167,7 +174,8 @@ CYBERBOSS_LOCATION_BATTERY_HISTORY_LIMIT=100
 What these do:
 
 - `CYBERBOSS_RUNTIME`
-  Choose `codex` or `claudecode`. The command set stays the same.
+  Choose `codex`, `claudecode`, or `codebuddy`. The command set stays the same.
+  `codebuddy` uses the CodeBuddy Agent SDK and supports WeChat approvals (`/yes` `/always` `/no`).
 - `CYBERBOSS_CODEX_ENDPOINT`
   Reuse an existing shared Codex app-server instead of spawning a private runtime.
 - `CYBERBOSS_CODEX_COMMAND`
@@ -190,6 +198,20 @@ What these do:
   Append extra Claude CLI arguments as a comma-separated list.
 - `CLAUDE_CODE_MAX_OUTPUT_TOKENS`
   Reserve output tokens for Claude replies. `/status` subtracts this reserve from the configured Claude context window.
+- `CYBERBOSS_CODEBUDDY_COMMAND`
+  Override the CodeBuddy launcher. Default is `codebuddy`.
+- `CYBERBOSS_CODEBUDDY_MODEL`
+  Set the default CodeBuddy model. Leave empty to use the CodeBuddy CLI default.
+- `CYBERBOSS_CODEBUDDY_CONTEXT_WINDOW`
+  Override the context window used by `/status`. Leave empty to infer from the model catalog.
+- `CYBERBOSS_CODEBUDDY_PERMISSION_MODE`
+  Permission mode passed to the CodeBuddy session. Default is `default`; tool approvals are bridged to WeChat.
+- `CYBERBOSS_CODEBUDDY_SETTING_SOURCES`
+  Comma-separated setting sources. Default is `user,project,local`; set to `none` to disable all.
+- `CYBERBOSS_CODEBUDDY_ENABLE_BACKGROUND_TASKS`
+  Allow CodeBuddy background tasks. Default is disabled.
+- `CYBERBOSS_CODEBUDDY_CONFIG_DIR`
+  Override the CodeBuddy config directory used to locate session transcripts for model discovery.
 - `CYBERBOSS_WEIXIN_MIN_CHUNK_CHARS`
   Set the default minimum merge size for short WeChat reply chunks.
 - `CYBERBOSS_WEIXIN_BASE_URL`, `CYBERBOSS_WEIXIN_CDN_BASE_URL`, `CYBERBOSS_WEIXIN_QR_BOT_TYPE`
@@ -264,7 +286,7 @@ When `CYBERBOSS_RUNTIME=claudecode`, Cyberboss also upserts a workspace-local `.
 
 Here, `checkin` means the random wake-up mechanism, not a fixed periodic reminder.
 
-Switch the runtime with `CYBERBOSS_RUNTIME`. You do not need a different command set for Claude Code.
+Switch the runtime with `CYBERBOSS_RUNTIME`. You do not need a different command set for Claude Code or CodeBuddy.
 
 `npm run start` and `npm run start:checkin` are still useful for minimal local debugging, but they are not the recommended way to observe or debug the real shared bridge workflow.
 

@@ -9,6 +9,9 @@ const {
   ensureSharedAppServer,
   resolveBoundThread,
 } = require("./shared-common");
+const { formatReadableToolName } = require("../src/adapters/runtime/shared/approval-event");
+
+let runtimeDisplayName = "ClaudeCode";
 
 async function main() {
   const workspaceRoot = process.env.CYBERBOSS_WORKSPACE_ROOT || process.cwd();
@@ -40,14 +43,18 @@ async function main() {
     return;
   }
 
-  // For Claude: connect to the bridge's IPC socket so we can observe and
-  // interact with the same ClaudeCode process that handles WeChat messages.
+  // For CLI-backed runtimes: connect to the bridge's IPC socket so we can
+  // observe and interact with the same runtime session that handles WeChat
+  // messages.
+  const isCodeBuddy = runtime === "codebuddy";
+  const runtimeLabel = isCodeBuddy ? "CodeBuddy" : "ClaudeCode";
   const stateDir = process.env.CYBERBOSS_STATE_DIR || path.join(os.homedir(), ".cyberboss");
-  const socketPath = path.join(stateDir, "claudecode-runtime.sock");
+  const socketPath = path.join(stateDir, isCodeBuddy ? "codebuddy-runtime.sock" : "claudecode-runtime.sock");
+  runtimeDisplayName = runtimeLabel;
 
   if (!fs.existsSync(socketPath)) {
-    console.error(`Claude IPC socket not found: ${socketPath}`);
-    console.error("Make sure the bridge is running with CYBERBOSS_RUNTIME=claudecode.");
+    console.error(`${runtimeLabel} IPC socket not found: ${socketPath}`);
+    console.error(`Make sure the bridge is running with CYBERBOSS_RUNTIME=${runtime}.`);
     process.exit(1);
   }
 
@@ -64,7 +71,7 @@ async function main() {
     setTimeout(() => reject(new Error("connect timeout")), 3000);
   });
 
-  console.log(`Connected to ClaudeCode bridge IPC (${socketPath})`);
+  console.log(`Connected to ${runtimeLabel} bridge IPC (${socketPath})`);
   console.log(`Observing workspace: ${workspaceRoot}`);
   console.log("Type your message and press Enter to send. Ctrl+C to exit.\n");
 
@@ -162,12 +169,16 @@ function handleIpcMessage(msg) {
         turnCount += 1;
         break;
       case "reply.completed":
-        console.log(`\n${c.cyan}[ClaudeCode → WeChat]${c.reset}\n${event.text}\n`);
+        console.log(`\n${c.cyan}[${runtimeDisplayName} → WeChat]${c.reset}\n${event.text}\n`);
         break;
       case "turn.completed":
         if (event.text) {
-          console.log(`\n${c.cyan}[ClaudeCode → WeChat]${c.reset}\n${event.text}\n`);
+          console.log(`\n${c.cyan}[${runtimeDisplayName} → WeChat]${c.reset}\n${event.text}\n`);
         }
+        console.log(`${c.gray}─────────────────────────${c.reset}`);
+        break;
+      case "turn.failed":
+        console.log(`\n${c.red}[${runtimeDisplayName} error]${c.reset} ${event.text || event.error || "Execution failed"}\n`);
         console.log(`${c.gray}─────────────────────────${c.reset}`);
         break;
       case "tool.use": {
@@ -219,20 +230,8 @@ function handleIpcMessage(msg) {
   } else if (msg.type === "stderr") {
     console.log(`[stderr] ${msg.text}`);
   } else if (msg.type === "inboundMessage") {
-    console.log(`\n${c.cyan}[WeChat → ClaudeCode]${c.reset}\n${msg.text || ""}\n`);
+    console.log(`\n${c.cyan}[WeChat → ${runtimeDisplayName}]${c.reset}\n${msg.text || ""}\n`);
   }
-}
-
-function formatReadableToolName(toolName) {
-  const normalized = typeof toolName === "string" ? toolName.trim() : "";
-  if (!normalized.startsWith("mcp__")) {
-    return normalized;
-  }
-  const parts = normalized.split("__").filter(Boolean);
-  if (parts.length < 3 || parts[0] !== "mcp") {
-    return normalized;
-  }
-  return parts.slice(2).join("__") || normalized;
 }
 
 function isProjectNativeToolApproval(toolName) {

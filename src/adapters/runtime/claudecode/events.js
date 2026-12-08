@@ -1,9 +1,4 @@
-const {
-  extractApprovalCommandTokens,
-  extractApprovalFilePath,
-  extractApprovalFilePaths,
-  buildApprovalMatchTokens,
-} = require("../shared/approval-command");
+const { buildApprovalRequestedRuntimeEvent } = require("../shared/approval-event");
 
 function mapClaudeCodeMessageToRuntimeEvent(message, raw) {
   const type = message?.type;
@@ -41,24 +36,7 @@ function mapClaudeCodeMessageToRuntimeEvent(message, raw) {
         },
       };
     case "approval.requested":
-      const readableToolName = formatReadableToolName(message.toolName);
-      return {
-        type: "runtime.approval.requested",
-        payload: {
-          threadId: message.sessionId,
-          requestId: message.requestId,
-          reason: `Tool: ${readableToolName || ""}`,
-          command: formatToolCommand(message.toolName, message.input),
-          filePath: extractApprovalFilePath(message.input, { preferredKeys: ["file_path", "filePath", "path"] }),
-          filePaths: extractApprovalFilePaths(message.input, { preferredKeys: ["file_path", "filePath", "path"] }),
-          commandTokens: buildApprovalMatchTokens({
-            toolName: message.toolName,
-            commandTokens: extractApprovalCommandTokens(message.input, { preferredKeys: ["prefix_rule"] }),
-            input: message.input,
-            options: { preferredKeys: ["prefix_rule"] },
-          }),
-        },
-      };
+      return buildApprovalRequestedRuntimeEvent(message);
     case "process.error":
     case "process.close":
       return {
@@ -74,47 +52,6 @@ function mapClaudeCodeMessageToRuntimeEvent(message, raw) {
     default:
       return null;
   }
-}
-
-function formatToolCommand(toolName, input) {
-  const name = formatReadableToolName(toolName);
-  if (!input || typeof input !== "object" || Array.isArray(input)) {
-    return name;
-  }
-  const keys = Object.keys(input);
-  if (keys.length === 0) {
-    return name;
-  }
-  const formatted = keys
-    .map((key) => `${key}: ${JSON.stringify(input[key])}`)
-    .join("\n");
-  const full = `${name}\n${formatted}`;
-  return truncateCommand(full);
-}
-
-function formatReadableToolName(toolName) {
-  const normalized = typeof toolName === "string" ? toolName.trim() : "";
-  if (!normalized.startsWith("mcp__")) {
-    return normalized;
-  }
-  const parts = normalized.split("__").filter(Boolean);
-  if (parts.length < 3 || parts[0] !== "mcp") {
-    return normalized;
-  }
-  return parts.slice(2).join("__") || normalized;
-}
-
-function truncateCommand(text, maxLines = 6, maxLineLength = 100) {
-  const lines = String(text || "").split("\n");
-  const truncated = lines.slice(0, maxLines).map((line) => {
-    if (line.length <= maxLineLength) return line;
-    return line.slice(0, maxLineLength) + " …";
-  });
-  const result = truncated.join("\n");
-  if (lines.length > maxLines) {
-    return result + "\n…";
-  }
-  return result;
 }
 
 function normalizeClaudeContextPayload(message, raw) {
