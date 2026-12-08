@@ -827,14 +827,14 @@ function createSystemReplyPolicy(runtimeId) {
    * able to expose tool/protocol fragments as assistant text, so plain system
    * text is not trusted. Claude Code is different in this bridge: tool use,
    * thinking, and assistant text are non-deliverable events, and WeChat receives
-   * only the final result event. For claudecode only, a short natural final text
-   * with no code fence, JSON/action fragment, tool marker, or protocol marker is
-   * treated as send_message so random check-ins do not disappear when the model
-   * forgets the JSON wrapper.
+   * only the final result event. For CLI-backed runtimes (claudecode and
+   * codebuddy), a short natural final text with no code fence, JSON/action
+   * fragment, tool marker, or protocol marker is treated as send_message so
+   * random check-ins do not disappear when the model forgets the JSON wrapper.
    */
   return {
     runtimeId: normalizedRuntimeId,
-    allowPlainTextSendMessage: normalizedRuntimeId === "claudecode",
+    allowPlainTextSendMessage: normalizedRuntimeId === "claudecode" || normalizedRuntimeId === "codebuddy",
     maxPlainTextLength: 280,
     maxPlainTextLines: 3,
   };

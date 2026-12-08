@@ -78,6 +78,16 @@ function readConfig() {
     claudePermissionMode: readTextEnv("CYBERBOSS_CLAUDE_PERMISSION_MODE") || "default",
     claudeDisableVerbose: readBoolEnv("CYBERBOSS_CLAUDE_DISABLE_VERBOSE"),
     claudeExtraArgs: readListEnv("CYBERBOSS_CLAUDE_EXTRA_ARGS"),
+    codebuddyCommand: readTextEnv("CYBERBOSS_CODEBUDDY_COMMAND") || "codebuddy",
+    codebuddyModel: readTextEnv("CYBERBOSS_CODEBUDDY_MODEL"),
+    codebuddyContextWindow: readIntEnv("CYBERBOSS_CODEBUDDY_CONTEXT_WINDOW"),
+    codebuddyPermissionMode: readTextEnv("CYBERBOSS_CODEBUDDY_PERMISSION_MODE") || "default",
+    codebuddySettingSources: readOptionalListEnv(
+      "CYBERBOSS_CODEBUDDY_SETTING_SOURCES",
+      ["user", "project", "local"],
+    ),
+    codebuddyEnableBackgroundTasks: readBoolEnv("CYBERBOSS_CODEBUDDY_ENABLE_BACKGROUND_TASKS"),
+    codebuddyConfigDir: readTextEnv("CYBERBOSS_CODEBUDDY_CONFIG_DIR"),
     sessionsFile: path.join(stateDir, "sessions.json"),
     startWithCheckin: (mode === "start" && hasArgFlag(argv, "--checkin")) || readBoolEnv("CYBERBOSS_ENABLE_CHECKIN"),
   };
@@ -85,6 +95,20 @@ function readConfig() {
 
 function readListEnv(name) {
   return String(process.env[name] || "")
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+function readOptionalListEnv(name, fallback) {
+  const raw = readTextEnv(name);
+  if (!raw) {
+    return fallback;
+  }
+  if (raw.toLowerCase() === "none") {
+    return [];
+  }
+  return raw
     .split(",")
     .map((item) => item.trim())
     .filter(Boolean);

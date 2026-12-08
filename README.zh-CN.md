@@ -154,6 +154,13 @@ CYBERBOSS_CLAUDE_PERMISSION_MODE=default
 CYBERBOSS_CLAUDE_DISABLE_VERBOSE=false
 CYBERBOSS_CLAUDE_EXTRA_ARGS=
 CLAUDE_CODE_MAX_OUTPUT_TOKENS=
+CYBERBOSS_CODEBUDDY_COMMAND=codebuddy
+CYBERBOSS_CODEBUDDY_MODEL=
+CYBERBOSS_CODEBUDDY_CONTEXT_WINDOW=
+CYBERBOSS_CODEBUDDY_PERMISSION_MODE=default
+CYBERBOSS_CODEBUDDY_SETTING_SOURCES=user,project,local
+CYBERBOSS_CODEBUDDY_ENABLE_BACKGROUND_TASKS=false
+CYBERBOSS_CODEBUDDY_CONFIG_DIR=
 CYBERBOSS_VISION_MODE=auto
 CYBERBOSS_VISION_PROVIDER=openai-compatible
 CYBERBOSS_VISION_API_BASE_URL=
@@ -179,7 +186,8 @@ CYBERBOSS_LOCATION_BATTERY_HISTORY_LIMIT=100
 这些变量的作用：
 
 - `CYBERBOSS_RUNTIME`
-  选择 `codex` 或 `claudecode`。两种 runtime 使用同一套命令。
+  选择 `codex`、`claudecode` 或 `codebuddy`。三种 runtime 使用同一套命令。
+  `codebuddy` 走 CodeBuddy Agent SDK，支持在微信里做工具审批（`/yes` `/always` `/no`）。
 - `CYBERBOSS_CODEX_ENDPOINT`
   复用已有的共享 Codex app-server，而不是新起私有 runtime。
 - `CYBERBOSS_CODEX_COMMAND`
@@ -204,6 +212,20 @@ CYBERBOSS_LOCATION_BATTERY_HISTORY_LIMIT=100
   以逗号分隔的形式追加 Claude CLI 参数。
 - `CLAUDE_CODE_MAX_OUTPUT_TOKENS`
   为 Claude 回复预留输出 token。`/status` 会先从 Claude 上下文窗口里减掉这部分预留量。
+- `CYBERBOSS_CODEBUDDY_COMMAND`
+  自定义 CodeBuddy 启动命令，默认是 `codebuddy`。
+- `CYBERBOSS_CODEBUDDY_MODEL`
+  设置 CodeBuddy 默认模型。留空则使用 CodeBuddy CLI 的默认选择。
+- `CYBERBOSS_CODEBUDDY_CONTEXT_WINDOW`
+  覆盖 `/status` 使用的上下文窗口。留空则从模型目录推断。
+- `CYBERBOSS_CODEBUDDY_PERMISSION_MODE`
+  传给 CodeBuddy session 的权限模式，默认 `default`；工具审批会桥接到微信。
+- `CYBERBOSS_CODEBUDDY_SETTING_SOURCES`
+  逗号分隔的 setting source，默认 `user,project,local`；设为 `none` 可全部关闭。
+- `CYBERBOSS_CODEBUDDY_ENABLE_BACKGROUND_TASKS`
+  允许 CodeBuddy 后台任务，默认关闭。
+- `CYBERBOSS_CODEBUDDY_CONFIG_DIR`
+  覆盖 CodeBuddy 配置目录，用于定位 session transcript 以发现模型。
 - `CYBERBOSS_VISION_MODE`
   设置入站图片处理方式：`auto`、`caption`、`native` 或 `off`。`auto` 会在 runtime 支持原生图片输入时直接传图，否则使用 caption。
 - `CYBERBOSS_VISION_PROVIDER`、`CYBERBOSS_VISION_API_BASE_URL`、`CYBERBOSS_VISION_API_KEY`、`CYBERBOSS_VISION_MODEL`
@@ -287,7 +309,7 @@ model_catalog_json = "/绝对路径/.codex/local-models.json"
 
 这里的 `checkin` 指的就是“随机轮询唤醒”能力，不是固定整点提醒。
 
-切换 runtime 只需要改 `CYBERBOSS_RUNTIME`。不需要为 Claude Code 单独学习另一套命令。
+切换 runtime 只需要改 `CYBERBOSS_RUNTIME`。不需要为 Claude Code 或 CodeBuddy 单独学习另一套命令。
 
 `npm run start` / `npm run start:checkin` 可以用于本地最小链路调试，但不适合观察共享桥的真实行为，也不适合作为共享线程问题的默认排查入口。因此 README 只把共享模式作为默认入口。
 
